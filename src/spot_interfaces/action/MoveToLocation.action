@@ -1,0 +1,17 @@
+# Request
+# task name
+string task_name
+# lat/lon
+float64 lat
+float64 lon
+# 3D position relative to the link you choose
+geometry_msgs/Quaternion orientation
+
+---
+# Result
+# Position is reachable or not
+bool success
+
+---
+# Feedback
+string processing_status
