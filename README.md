@@ -4,7 +4,9 @@ We use [an LLM mission planner](https://github.com/ucmercedrobotics/gpt-mission-
 
 ## Instructions to Run
 1. `make build-image`
-2. `make bash`
+2. `make bash` -> This will take you inside the Docker container.
+3. `colcon build`
+4. `source install/setup.bash`
 3. `make mission-interface`
 
 From here, the `mission-interface` node is listening over TCP for XML at the specified port from your config.
