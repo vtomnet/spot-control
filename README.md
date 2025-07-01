@@ -14,6 +14,9 @@ By default, the port is `12346` on `localhost`.
 If you send the XML to the node, the interface will decompose the XML and begin the mission.
 Ensure that all required nodes are online for the interface to communicate with.
 
+## Running Husky Sim
+1. `make husky`
+
 
 <!-- ## LLM Mission Planner
 
