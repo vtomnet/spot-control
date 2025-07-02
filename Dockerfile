@@ -5,7 +5,7 @@ ARG CLEARPATH=/root/clearpath
 ARG CLEARPATH_WS=/root/clearpath_ws
 
 # any utilities you want
-RUN apt-get update && apt-get install -y git wget python3-full python3-pip vim net-tools netcat-traditional \
+RUN apt-get update && apt-get install -y git wget python3-full python3-pip vim net-tools netcat-traditional tmux \
     ros-${ROS_DISTRO}-ros-gz ros-${ROS_DISTRO}-clearpath-desktop ros-${ROS_DISTRO}-clearpath-simulator python3-vcstool python3-apt \
     ros-jazzy-nav2-bringup ros-jazzy-nav2-msgs ros-jazzy-navigation2 ros-jazzy-topic-tools ros-jazzy-clearpath-nav2-demos
 
@@ -36,6 +36,9 @@ ENV DISPLAY=:2
 
 # set root directory
 WORKDIR /spot-control
+
+RUN mkdir -p /root/.config/tmux/ && \
+    echo "set -g mouse on" >> /root/.config/tmux/tmux.conf
 
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc
 RUN echo "source ${CLEARPATH}/setup.bash" >> /root/.bashrc
