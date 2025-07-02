@@ -37,11 +37,14 @@ class ElementTags(str, Enum):
 
 
 class ActionType(str, Enum):
-    MOVETOLOCATION = "moveToLocation"
+    MOVETOGPSLOCATION = "moveToGPSLocation"
+    MOVETORELATIVELOCATION = "moveToRelativeLocation"
 
 
 class ParameterTypes(str, Enum):
     GRIPPERVELOCITY = "gripperVelocity"
+    LATITUDE = "latitude"
+    LONGITUDE = "longitude"
     MOVEMENT = "movement"
     OBJECTCOLOR = "objectColor"
     OBJECTDISTANCE = "objectDistance"
@@ -86,10 +89,12 @@ class TaskLeaf:
         self,
         name: str,
         action_type: ActionType,
+        depth: int,
         namespace: str,
     ):
         self.name: str = name
         self.action_type: ActionType = action_type
+        self.depth: int = depth
 
         self.next: TaskLeaf = None
         # this always goes (true, false) for condition in selecting child
@@ -117,9 +122,10 @@ class ActionLeaf(TaskLeaf, ABC):
         self,
         name: str,
         action_type: ActionType,
+        depth: int,
         namespace: str,
     ):
-        super().__init__(name, action_type, namespace)
+        super().__init__(name, action_type, depth, namespace)
 
     @abstractmethod
     def parse_xml_parameters(self, element: etree._Element) -> None:
@@ -129,14 +135,15 @@ class ActionLeaf(TaskLeaf, ABC):
 # BEGIN CUSTOM TASK OBJECT DEFINITIONS
 
 
-class MoveToLocationLeaf(ActionLeaf):
+class MoveToGPSLocationLeaf(ActionLeaf):
     def __init__(
         self,
         name: str,
         action_type: ActionType,
+        depth: int,
         namespace: str,
     ):
-        super().__init__(name, action_type, namespace)
+        super().__init__(name, action_type, depth, namespace)
 
         self.orientation: Quaternion = Quaternion()
 
@@ -210,7 +217,51 @@ class MoveToLocationLeaf(ActionLeaf):
 
     def __repr__(self) -> str:
         out: str = (
-            f"name: {self.name}, actionType: {self.action_type}, x: {self.x}, y: {self.y}, z: {self.z}"
+            f"name: {self.name}, actionType: {self.action_type}, lat: {self.lat}, lon: {self.lon}, roll: {self.roll}, pitch: {self.pitch}, yaw: {self.yaw}"
+        )
+
+        return out
+
+
+class MoveToRelativeLocationLeaf(ActionLeaf):
+    def __init__(
+        self,
+        name: str,
+        action_type: ActionType,
+        depth: int,
+        namespace: str,
+    ):
+        super().__init__(name, action_type, depth, namespace)
+
+    def parse_xml_parameters(self, element: etree._Element) -> None:
+        # schema will validate that these exist. No need to verify
+        x: float = float(element.find(self.namespace + ParameterTypes.X).text)
+        y: float = float(element.find(self.namespace + ParameterTypes.Y).text)
+
+        if element.find(self.namespace + ParameterTypes.ROLL) is None:
+            roll: float = 0.0
+        else:
+            roll: float = float(element.find(self.namespace + ParameterTypes.ROLL).text)
+
+        if element.find(self.namespace + ParameterTypes.PITCH) is None:
+            pitch: float = 0.0
+        else:
+            pitch: float = float(element.find(self.namespace + ParameterTypes.PITCH).text)
+
+        if element.find(self.namespace + ParameterTypes.YAW) is None:
+            yaw: float = 0.0
+        else:
+            yaw: float = float(element.find(self.namespace + ParameterTypes.YAW).text)
+
+        self.x: float = x
+        self.y: float = y
+        self.roll: float = roll
+        self.pitch: float = pitch
+        self.yaw: float = yaw
+
+    def __repr__(self) -> str:
+        out: str = (
+            f"name: {self.name}, actionType: {self.action_type}, x: {self.x}, y: {self.y}, roll: {self.roll}, pitch: {self.pitch}, yaw: {self.yaw}"
         )
 
         return out
@@ -218,5 +269,6 @@ class MoveToLocationLeaf(ActionLeaf):
 
 # constructor dictionary so other modules don't need to import and can remain code agnostic
 TASK_CONSTRUCTORS: dict = {
-    "moveToLocation": MoveToLocationLeaf,
+    "moveToGPSLocation": MoveToGPSLocationLeaf,
+    "moveToRelativeLocation": MoveToRelativeLocationLeaf,
 }
