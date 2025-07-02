@@ -45,10 +45,29 @@ bash:
 clean:
 	rm -rf build/ install/ log/
 
+robot-config:
+	rm -rf /root/clearpath/* && \
+	cp /spot-control/robot.yaml /root/clearpath/robot.yaml && \
+	ros2 run clearpath_generator_common generate_bash -s /root/clearpath && \
+	cd /root/clearpath_ws && \
+	colcon build --symlink-install
+
 mission-interface:
 	ros2 run mission_interface mission_interface
 
 husky: 
-	ros2 launch clearpath_gz simulation.launch.py rviz:=true
+	ros2 launch clearpath_gz simulation.launch.py
+
+nav2:
+	ros2 launch clearpath_nav2_demos nav2.launch.py use_sim_time:=true setup_path:=/root/clearpath/
+
+localization:
+	ros2 launch clearpath_nav2_demos localization.launch.py use_sim_time:=true setup_path:=/root/clearpath/
+
+rviz:
+	ros2 launch clearpath_viz view_navigation.launch.py namespace:=a200_0000 setup_path:=/root/clearpath/
+
+follower:
+	ros2 run husky_sim_nav husky_nav_controller
 
 .PHONY: repo-init shell build-image vnc bash clean mission-interface husky

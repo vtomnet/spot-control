@@ -20,7 +20,8 @@ endforeach()
 # find_package(<dependency> REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
-  "action/MoveToLocation.action"
+  "action/MoveToGPSLocation.action"
+  "action/MoveToRelativeLocation.action"
   DEPENDENCIES geometry_msgs
 )
 

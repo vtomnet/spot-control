@@ -1,0 +1,19 @@
+# Request
+# task name
+string task_name
+# Relative position in x,y coordinates (meters)
+float64 x
+float64 y
+# Roll, Pitch, Yaw orientation (radians)
+float64 roll
+float64 pitch
+float64 yaw
+
+---
+# Result
+# Position is reachable or not
+bool success
+
+---
+# Feedback
+string processing_status

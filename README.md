@@ -16,6 +16,8 @@ Ensure that all required nodes are online for the interface to communicate with.
 
 ## Running Husky Sim
 1. `make husky`
+2. `make nav2`
+3. `make localization`
 
 
 <!-- ## LLM Mission Planner

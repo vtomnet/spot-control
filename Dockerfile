@@ -6,7 +6,8 @@ ARG CLEARPATH_WS=/root/clearpath_ws
 
 # any utilities you want
 RUN apt-get update && apt-get install -y git wget python3-full python3-pip vim net-tools netcat-traditional \
-    ros-${ROS_DISTRO}-ros-gz ros-${ROS_DISTRO}-clearpath-desktop ros-${ROS_DISTRO}-clearpath-simulator python3-vcstool python3-apt
+    ros-${ROS_DISTRO}-ros-gz ros-${ROS_DISTRO}-clearpath-desktop ros-${ROS_DISTRO}-clearpath-simulator python3-vcstool python3-apt \
+    ros-jazzy-nav2-bringup ros-jazzy-nav2-msgs ros-jazzy-navigation2 ros-jazzy-topic-tools ros-jazzy-clearpath-nav2-demos
 
 COPY requirements.txt /requirements.txt
 
