@@ -41,5 +41,6 @@ RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc
 RUN echo "source ${CLEARPATH}/setup.bash" >> /root/.bashrc
 RUN echo "source ${CLEARPATH_WS}/install/setup.bash" >> /root/.bashrc
 RUN echo "source /.venv/bin/activate" >> /root/.bashrc
+RUN echo "export PYTHONPATH=/usr/lib/python3/dist-packages:\$PYTHONPATH" >> /root/.bashrc
 
 CMD ["/bin/bash"]
