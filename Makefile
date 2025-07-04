@@ -55,16 +55,16 @@ robot-config:
 mission-interface:
 	ros2 run mission_interface mission_interface
 
-husky:
-	ros2 launch clearpath_gz simulation.launch.py
+gazebo:
+	ros2 launch clearpath_gz simulation.launch.py world:=orchard
 
 nav2:
-	ros2 launch clearpath_nav2_demos nav2.launch.py use_sim_time:=true setup_path:=/root/clearpath/
+	ros2 launch husky_sim_nav nav2_bringup.launch.py
 
 localization:
-	ros2 launch clearpath_nav2_demos localization.launch.py use_sim_time:=true setup_path:=/root/clearpath/
+	ros2 launch husky_sim_nav localization.launch.py
 
 rviz:
 	ros2 launch clearpath_viz view_navigation.launch.py namespace:=a200_0000 setup_path:=/root/clearpath/
 
-.PHONY: repo-init shell build-image vnc bash clean mission-interface husky
+.PHONY: repo-init shell build-image vnc bash clean mission-interface gazebo
