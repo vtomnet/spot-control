@@ -65,6 +65,6 @@ localization:
 	ros2 launch husky_sim_nav localization.launch.py
 
 rviz:
-	ros2 launch clearpath_viz view_navigation.launch.py namespace:=a200_0000 setup_path:=/root/clearpath/
+	rviz2 --ros-args --remap /tf:=/a200_0000/tf --remap /tf_static:=/a200_0000/tf_static
 
 .PHONY: repo-init shell build-image vnc bash clean mission-interface gazebo
