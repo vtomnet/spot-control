@@ -1,10 +1,7 @@
 ekf_node:
   ros__parameters:
-    frequency: 20.0
     sensor_timeout: 0.1
     two_d_mode: true
-    transform_time_offset: 0.1
-    transform_timeout: 0.1
     publish_tf: true
 
     # REP-105 (http://www.ros.org/reps/rep-0105.html)

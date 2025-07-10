@@ -48,8 +48,8 @@ def generate_launch_description():
     # https://github.com/ros/robot_state_publisher/pull/30
     # TODO(orduno) Substitute with `PushNodeRemapping`
     #              https://github.com/ros2/launch_ros/issues/56
-    remappings = [('/a200_0000/tf', 'tf'),
-                  ('/a200_0000/tf_static', 'tf_static')]
+    remappings = [('/tf', '/a200_0000/tf'),
+    ('/tf_static', '/a200_0000/tf_static'),]
 
     configured_params = RewrittenYaml(
         source_file=params_file,
@@ -105,6 +105,7 @@ def generate_launch_description():
         Node(
             condition=IfCondition(use_composition),
             name='nav2_container',
+            namespace=namespace,
             package='rclcpp_components',
             executable='component_container_isolated',
             parameters=[configured_params, {'autostart': autostart}],

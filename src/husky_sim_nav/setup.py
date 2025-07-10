@@ -30,6 +30,7 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
+            "wp = husky_sim_nav.wp:main",
         ],
     },
 )

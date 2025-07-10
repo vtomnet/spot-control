@@ -1,10 +1,7 @@
 ekf_node:
   ros__parameters:
-    frequency: 10.0
     sensor_timeout: 0.1
     two_d_mode: true
-    transform_time_offset: 0.15
-    transform_timeout: 0.05
     publish_tf: true
     
     map_frame: map

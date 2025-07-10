@@ -15,29 +15,31 @@ def generate_launch_description():
     navsat_transform_config_path = os.path.join(
         get_package_share_directory("husky_sim_nav"), "config", "navsat_transform.yaml"
     )
+    remappings = [('/tf', '/a200_0000/tf'),
+    ('/tf_static', '/a200_0000/tf_static')]
 
     return LaunchDescription(
         [
             # forwarding topics from the a200_0000 namespace to the root namespace
-            Node(
-                package='topic_tools',
-                executable='relay',
-                name='tf_relay',
-                arguments=['/a200_0000/tf', '/tf'],
-            ),
-            Node(
-                package='topic_tools',
-                executable='relay',
-                name='tf_static_relay',
-                arguments=['/a200_0000/tf_static', '/tf_static'],
-            ),
+            # Node(
+            #     package='topic_tools',
+            #     executable='relay',
+            #     name='tf_relay',
+            #     arguments=['/a200_0000/tf', '/tf'],
+            # ),
+            # Node(
+            #     package='topic_tools',
+            #     executable='relay',
+            #     name='tf_static_relay',
+            #     arguments=['/a200_0000/tf_static', '/tf_static'],
+            # ),
             Node(
                 package="robot_localization",
                 executable="ekf_node",
                 name="ekf_node",
                 output="screen",
                 parameters=[local_ekf_config_path, {"use_sim_time": True}],
-                remappings=[("odometry/filtered", "odometry/filtered/local")],
+                remappings=remappings + [("odometry/filtered", "odometry/filtered/local")],
             ),
             Node(
                 package="robot_localization",
@@ -45,7 +47,7 @@ def generate_launch_description():
                 name="ekf_node",
                 output="screen",
                 parameters=[global_ekf_config_path, {"use_sim_time": True}],
-                remappings=[("odometry/filtered", "odometry/filtered/global")],
+                remappings=remappings + [("odometry/filtered", "odometry/filtered/global")],
             ),
             Node(
                 package="robot_localization",
@@ -53,7 +55,7 @@ def generate_launch_description():
                 name="navsat_transform_node",
                 output="screen",
                 parameters=[navsat_transform_config_path, {"use_sim_time": True}],
-                remappings=[
+                remappings=remappings + [
                     # -- Inputs
                     ("imu/data", "/a200_0000/sensors/imu_0/data"),
                     ("gps/fix", "/a200_0000/sensors/gps_0/fix"),
