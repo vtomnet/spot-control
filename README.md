@@ -7,7 +7,7 @@ We use [an LLM mission planner](https://github.com/ucmercedrobotics/gpt-mission-
 2. `make bash` -> This will take you inside the Docker container.
 3. `colcon build`
 4. `source install/setup.bash`
-3. `make mission-interface`
+5. `make mission-interface`
 
 From here, the `mission-interface` node is listening over TCP for XML at the specified port from your config.
 By default, the port is `12346` on `localhost`.
@@ -15,7 +15,10 @@ If you send the XML to the node, the interface will decompose the XML and begin 
 Ensure that all required nodes are online for the interface to communicate with.
 
 ## Running Husky Sim
-1. `make husky`
+Before running the following, ensure that you run `make vnc` outside the container to spawn the Gazebo forwarding app. You can access this app once it's running at `localhost:8080` in your browser of choice.
+
+From within the container you started above, run the following:
+1. `make gazebo`
 2. `make nav2`
 3. `make localization`
 

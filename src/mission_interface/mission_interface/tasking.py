@@ -152,8 +152,8 @@ class MoveToGPSLocationLeaf(ActionLeaf):
 
     def parse_xml_parameters(self, element: etree._Element) -> None:
         # schema will validate that these exists. No need to verify
-        lat: float = float(element.find(self.namespace + ParameterTypes.Latitude).text)
-        lon: float = float(element.find(self.namespace + ParameterTypes.Longitude).text)
+        lat: float = float(element.find(self.namespace + ParameterTypes.LATITUDE).text)
+        lon: float = float(element.find(self.namespace + ParameterTypes.LONGITUDE).text)
 
         if element.find(self.namespace + ParameterTypes.ROLL) is None:
             roll: float = 0.0

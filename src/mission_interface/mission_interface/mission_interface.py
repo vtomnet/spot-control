@@ -32,13 +32,7 @@ class MissionInterface(Node):
         self.declare_parameters(
             namespace="",
             parameters=[ 
-                ("config", get_package_share_directory("mission_interface") + "/config/husky.yaml"),
-                ("initial_x", 0.0),
-                ("initial_y", 0.0),
-                ("initial_z", 0.0),
-                ("initial_roll", 0.0),
-                ("initial_pitch", 0.0),
-                ("initial_yaw", 0.0),
+                ("config", get_package_share_directory("mission_interface") + "/config/husky.yaml")
             ] 
         )
 
@@ -76,13 +70,6 @@ class MissionInterface(Node):
             10
         )
 
-        # Publisher for initial pose to nav2/AMCL
-        self.initial_pose_publisher = self.create_publisher(
-            PoseWithCovarianceStamped,
-            "/a200_0000/initialpose",
-            10
-        )
-
         # Track latest odometry data
         self.latest_odom = None
 
@@ -95,16 +82,6 @@ class MissionInterface(Node):
             'pitch': 0.0,
             'yaw': 0.0
         }
-
-        # Publish initial pose on startup
-        initial_x = self.get_parameter("initial_x").get_parameter_value().double_value
-        initial_y = self.get_parameter("initial_y").get_parameter_value().double_value
-        initial_z = self.get_parameter("initial_z").get_parameter_value().double_value
-        initial_roll = self.get_parameter("initial_roll").get_parameter_value().double_value
-        initial_pitch = self.get_parameter("initial_pitch").get_parameter_value().double_value
-        initial_yaw = self.get_parameter("initial_yaw").get_parameter_value().double_value
-        
-        self._publish_initial_pose(initial_x, initial_y, initial_z, initial_roll, initial_pitch, initial_yaw)
 
         self.action_callback_map: dict = {
             "moveToRelativeLocation": self._send_nav2_relative_goal,
