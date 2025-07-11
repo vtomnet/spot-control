@@ -136,54 +136,6 @@ class MissionInterface(Node):
             self.get_logger(), self.log_directory, host, port
         )
 
-    def _publish_initial_pose(self, x: float = 0.0, y: float = 0.0, z: float = 0.0, 
-                             roll: float = 0.0, pitch: float = 0.0, yaw: float = 0.0):
-        """
-        Publish initial pose to nav2/AMCL for localization.
-        This is the Python equivalent of the ros2 topic pub command.
-        Publishes multiple times to ensure AMCL receives it.
-        
-        Args:
-            x, y, z: Position coordinates (default: 0.0, 0.0, 0.0)
-            roll, pitch, yaw: Orientation in radians (default: 0.0, 0.0, 0.0)
-        """
-        # Create PoseWithCovarianceStamped message
-        initial_pose = PoseWithCovarianceStamped()
-        
-        # Set header
-        initial_pose.header.frame_id = "map"
-        
-        # Set position
-        initial_pose.pose.pose.position.x = x
-        initial_pose.pose.pose.position.y = y
-        initial_pose.pose.pose.position.z = z
-        
-        # Convert euler angles to quaternion using existing function from tasking
-        from .tasking import MoveToGPSLocationLeaf
-        qx, qy, qz, qw = MoveToGPSLocationLeaf.quaternion_from_euler(roll, pitch, yaw)
-        
-        initial_pose.pose.pose.orientation.x = qx
-        initial_pose.pose.pose.orientation.y = qy
-        initial_pose.pose.pose.orientation.z = qz
-        initial_pose.pose.pose.orientation.w = qw
-        
-        # Set covariance matrix (36 elements, all zeros as in your command)
-        initial_pose.pose.covariance = [0.0] * 36
-        
-        # Publish multiple times to ensure AMCL receives it
-        import time
-        for i in range(5):
-            # Update timestamp for each publish
-            initial_pose.header.stamp = self.get_clock().now().to_msg()
-            self.initial_pose_publisher.publish(initial_pose)
-            
-            # Small delay between publishes
-            if i < 4:  # Don't delay after the last publish
-                time.sleep(0.5)
-        
-        self.get_logger().info(f"Published initial pose (attempt {i+1}/5): x={x}, y={y}, z={z}, roll={roll}, pitch={pitch}, yaw={yaw}")
-        self.get_logger().info("Initial pose sent to nav2/AMCL (5 times for reliability)")
-
     def _get_current_pose(self) -> dict:
         """
         Get current robot pose from odometry.
