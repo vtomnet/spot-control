@@ -38,6 +38,7 @@ bash:
 	docker run -it --rm \
 	--net=host \
 	--privileged \
+	--gpus all \
 	-v .:/${WORKSPACE}:Z \
 	-v ~/.ssh:/root/.ssh:ro \
 	${IMAGE} bash
@@ -66,5 +67,8 @@ localization:
 
 rviz:
 	rviz2 --ros-args --remap /tf:=/a200_0000/tf --remap /tf_static:=/a200_0000/tf_static
+
+foxglove:
+	ros2 launch foxglove_bridge foxglove_bridge_launch.xml
 
 .PHONY: repo-init shell build-image vnc bash clean mission-interface gazebo

@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 
 import yaml
 import rclpy
@@ -31,9 +32,13 @@ class MissionInterface(Node):
 
         self.declare_parameters(
             namespace="",
-            parameters=[ 
-                ("config", get_package_share_directory("mission_interface") + "/config/husky.yaml")
-            ] 
+            parameters=[
+                (
+                    "config",
+                    get_package_share_directory("mission_interface")
+                    + "/config/husky.yaml",
+                )
+            ],
         )
 
         self.config: str = (
@@ -57,17 +62,14 @@ class MissionInterface(Node):
 
         self._configure_network(config_yaml["host"], config_yaml["port"])
 
-        # Nav2 action client for relative location movement  
+        # Nav2 action client for relative location movement
         self.nav2_navigate_client: ActionClient = ActionClient(
             self, NavigateToPose, "/a200_0000/navigate_to_pose"
         )
 
         # Subscriber for current robot pose from odometry
         self.odom_subscriber = self.create_subscription(
-            Odometry,
-            "/a200_0000/platform/odom",
-            self._odom_callback,
-            10
+            Odometry, "/a200_0000/platform/odom", self._odom_callback, 10
         )
 
         # Track latest odometry data
@@ -75,12 +77,12 @@ class MissionInterface(Node):
 
         # Initialize current pose for fallback when no odometry available
         self.current_pose = {
-            'x': 0.0,
-            'y': 0.0,
-            'z': 0.0,
-            'roll': 0.0,
-            'pitch': 0.0,
-            'yaw': 0.0
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "roll": 0.0,
+            "pitch": 0.0,
+            "yaw": 0.0,
         }
 
         self.action_callback_map: dict = {
@@ -92,9 +94,11 @@ class MissionInterface(Node):
             self.nic.init_socket()
             ret: bool = self.run()
             self.nic.close_socket()
-            
+
             if ret is True:
-                self.get_logger().info("Mission completed successfully. Restarting TCP socket for next mission...")
+                self.get_logger().info(
+                    "Mission completed successfully. Restarting TCP socket for next mission..."
+                )
                 # Continue the loop to wait for the next mission
             else:
                 self.get_logger().error("Mission failed. Exiting...")
@@ -147,32 +151,38 @@ class MissionInterface(Node):
             x = self.latest_odom.pose.pose.position.x
             y = self.latest_odom.pose.pose.position.y
             z = self.latest_odom.pose.pose.position.z
-            
+
             # Extract orientation and convert quaternion to euler
             orientation = self.latest_odom.pose.pose.orientation
             # Convert quaternion to euler angles
             # Note: This is a simplified conversion, you might want to use tf_transformations for more accuracy
             import math
-            
+
             # Extract yaw from quaternion (simplified)
-            siny_cosp = 2 * (orientation.w * orientation.z + orientation.x * orientation.y)
-            cosy_cosp = 1 - 2 * (orientation.y * orientation.y + orientation.z * orientation.z)
+            siny_cosp = 2 * (
+                orientation.w * orientation.z + orientation.x * orientation.y
+            )
+            cosy_cosp = 1 - 2 * (
+                orientation.y * orientation.y + orientation.z * orientation.z
+            )
             yaw = math.atan2(siny_cosp, cosy_cosp)
-            
+
             # For now, assuming roll and pitch are 0 (ground robot)
             roll = 0.0
             pitch = 0.0
-            
+
             current_pose = {
-                'x': x,
-                'y': y, 
-                'z': z,
-                'roll': roll,
-                'pitch': pitch,
-                'yaw': yaw
+                "x": x,
+                "y": y,
+                "z": z,
+                "roll": roll,
+                "pitch": pitch,
+                "yaw": yaw,
             }
-            
-            self.get_logger().debug(f"Current pose from odometry: x={x:.2f}, y={y:.2f}, yaw={yaw:.2f}")
+
+            self.get_logger().debug(
+                f"Current pose from odometry: x={x:.2f}, y={y:.2f}, yaw={yaw:.2f}"
+            )
             return current_pose
         else:
             self.get_logger().warn("No odometry data available, using stored pose")
@@ -207,29 +217,41 @@ class MissionInterface(Node):
     def _send_nav2_relative_goal(self, task: MoveToRelativeLocationLeaf) -> bool:
         """
         Send relative location goal to nav2 NavigateToPose action server.
-        This converts relative coordinates to absolute coordinates and sends to nav2.
+        This converts relative coordinates to absolute coordinates based on robot's current orientation.
+        Relative movement is now relative to robot's frame: +X = forward, +Y = left, +Yaw = counter-clockwise.
         """
         # Get current robot pose from odometry
         current_pose = self._get_current_pose()
-        
+
         # Create NavigateToPose goal
         goal = NavigateToPose.Goal()
-        
+
         # Create PoseStamped message
         goal.pose = PoseStamped()
         goal.pose.header.frame_id = "map"  # or "base_link" depending on your setup
         goal.pose.header.stamp = self.get_clock().now().to_msg()
-        
-        # Calculate absolute position from current pose + relative offset
-        goal.pose.pose.position.x = current_pose['x'] + task.x
-        goal.pose.pose.position.y = current_pose['y'] + task.y
-        goal.pose.pose.position.z = current_pose['z']  # Keep current Z
-        
+
+        # Transform relative movement from robot frame to map frame
+        import math
+
+        current_yaw = current_pose["yaw"]
+
+        # Rotate the relative movement vector by the robot's current yaw
+        # X is forward/backward, Y is left/right relative to robot
+        rotated_x = task.x * math.cos(current_yaw) - task.y * math.sin(current_yaw)
+        rotated_y = task.x * math.sin(current_yaw) + task.y * math.cos(current_yaw)
+
+        # Calculate absolute position from current pose + rotated relative offset
+        goal.pose.pose.position.x = current_pose["x"] + rotated_x
+        goal.pose.pose.position.y = current_pose["y"] + rotated_y
+        goal.pose.pose.position.z = current_pose["z"]  # Keep current Z
+
         # Convert euler angles to quaternion for orientation
         # Using the same quaternion conversion as in MoveToGPSLocationLeaf
         from .tasking import MoveToGPSLocationLeaf
+
         qx, qy, qz, qw = MoveToGPSLocationLeaf.quaternion_from_euler(
-            task.roll, task.pitch, current_pose['yaw'] + task.yaw
+            task.roll, task.pitch, current_pose["yaw"] + task.yaw
         )
         goal.pose.pose.orientation.x = qx
         goal.pose.pose.orientation.y = qy
@@ -244,21 +266,23 @@ class MissionInterface(Node):
             f"Current position: x={current_pose['x']:.2f}, y={current_pose['y']:.2f}, yaw={current_pose['yaw']:.2f}"
         )
         self.get_logger().info(
-            f"Moving relative: x={task.x}m, y={task.y}m, yaw={task.yaw}rad from current position"
+            f"Moving relative to robot orientation: forward={rotated_x:.2f}m, left={rotated_y:.2f}m, yaw={task.yaw}rad"
         )
         self.get_logger().info(
-            f"Target absolute position: x={goal.pose.pose.position.x:.2f}, y={goal.pose.pose.position.y:.2f}"
+            f"Rotated movement in map frame: x={goal.pose.pose.position.x:.2f}m, y={goal.pose.pose.position.y:.2f}m"
         )
 
         # core logic for synchronous action call with feedback
-        future = self.nav2_navigate_client.send_goal_async(goal, feedback_callback=self._nav2_feedback_callback)
+        future = self.nav2_navigate_client.send_goal_async(
+            goal, feedback_callback=self._nav2_feedback_callback
+        )
         rclpy.spin_until_future_complete(self, future)
-        
+
         goal_handle = future.result()
         if not goal_handle.accepted:
             self.get_logger().error("Nav2 goal was rejected")
             return False
-        
+
         self.get_logger().info("Nav2 goal accepted, waiting for result...")
         result_future = goal_handle.get_result_async()
         rclpy.spin_until_future_complete(self, result_future)
@@ -277,23 +301,29 @@ class MissionInterface(Node):
     def _nav2_feedback_callback(self, feedback_msg):
         """Feedback callback for NavigateToPose action"""
         feedback = feedback_msg.feedback
-        
+
         # NavigateToPose feedback contains current_pose and distance_remaining
-        if hasattr(feedback, 'current_pose') and hasattr(feedback, 'distance_remaining'):
+        if hasattr(feedback, "current_pose") and hasattr(
+            feedback, "distance_remaining"
+        ):
             current_pos = feedback.current_pose.pose.position
             distance_remaining = feedback.distance_remaining
-            
+
             self.get_logger().info(
                 f"Navigation feedback: Current position: x={current_pos.x:.2f}, y={current_pos.y:.2f}, "
                 f"Distance remaining: {distance_remaining:.2f}m"
             )
-        elif hasattr(feedback, 'distance_remaining'):
+        elif hasattr(feedback, "distance_remaining"):
             # Some Nav2 versions might only have distance_remaining
             distance_remaining = feedback.distance_remaining
-            self.get_logger().info(f"Navigation feedback: Distance remaining: {distance_remaining:.2f}m")
+            self.get_logger().info(
+                f"Navigation feedback: Distance remaining: {distance_remaining:.2f}m"
+            )
         else:
             # Fallback if feedback structure is different
             self.get_logger().info("Navigation feedback received")
+
+        time.sleep(1)
 
     def _result_callback(self, future):
         """Action Result Callback"""
@@ -309,7 +339,8 @@ class MissionInterface(Node):
     def _odom_callback(self, msg: Odometry):
         """Callback for odometry messages to track current robot pose"""
         self.latest_odom = msg
-        
+
+
 def main(args=None) -> None:
     mp: MissionInterface = None
 
