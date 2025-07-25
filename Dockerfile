@@ -32,7 +32,11 @@ RUN mkdir ${CLEARPATH_WS}/src -p && \
     colcon build --symlink-install
 
 # configure DISPLAY env variable for novnc connection
-ENV DISPLAY=:2
+ENV DISPLAY=:2 \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=all \
+  __GLX_VENDOR_LIBRARY_NAME=nvidia \
+  __NV_PRIME_RENDER_OFFLOAD=1
 
 # set root directory
 WORKDIR /spot-control

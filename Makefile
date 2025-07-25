@@ -16,6 +16,16 @@ endif
 
 PLATFORM_ARG := --platform $(PLATFORM)
 
+# GPU detection - check if nvidia-docker or nvidia-container-runtime is available
+GPU_AVAILABLE := $(shell command -v nvidia-docker >/dev/null 2>&1 && echo "true" || (docker info 2>/dev/null | grep -q nvidia && echo "true" || echo "false"))
+
+# GPU flags - only set if GPU is available
+ifeq ($(GPU_AVAILABLE),true)
+    GPU_FLAGS := --gpus=all
+else
+    GPU_FLAGS := 
+endif
+
 repo-init:
 	python3 -m pip install pre-commit && \
 	pre-commit install && \
@@ -38,7 +48,7 @@ bash:
 	docker run -it --rm \
 	--net=host \
 	--privileged \
-	--gpus all \
+	$(GPU_FLAGS) \
 	-v .:/${WORKSPACE}:Z \
 	-v ~/.ssh:/root/.ssh:ro \
 	${IMAGE} bash
