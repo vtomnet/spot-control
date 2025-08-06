@@ -8,9 +8,9 @@ from rclpy.node import Node
 from rclpy.action import ActionClient
 from ament_index_python.packages import get_package_share_directory
 
-from spot_interfaces.action import MoveToRelativeLocation
-from nav2_msgs.action import NavigateToPose
-from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
+from nav2_msgs.action import NavigateToPose, FollowGPSWaypoints
+from geometry_msgs.msg import PoseStamped, Quaternion
+from geographic_msgs.msg import GeoPose, GeoPoint
 from nav_msgs.msg import Odometry
 
 from .network_interface import NetworkInterface
@@ -19,7 +19,7 @@ from .behavior_tree import BehaviorTree
 from .tasking import (
     TaskLeaf,
     MoveToRelativeLocationLeaf,
-    ActionType,
+    MoveToGPSLocationLeaf,
 )
 
 
@@ -63,13 +63,18 @@ class MissionInterface(Node):
         self._configure_network(config_yaml["host"], config_yaml["port"])
 
         # Nav2 action client for relative location movement
-        self.nav2_navigate_client: ActionClient = ActionClient(
+        self.nav2_relative_navigate_client: ActionClient = ActionClient(
             self, NavigateToPose, "/a200_0000/navigate_to_pose"
+        )
+
+        # Nav2 action client for GPS waypoint navigation
+        self.nav2_gps_navigate_client: ActionClient = ActionClient(
+            self, FollowGPSWaypoints, "/a200_0000/follow_gps_waypoints"
         )
 
         # Subscriber for current robot pose from odometry
         self.odom_subscriber = self.create_subscription(
-            Odometry, "/a200_0000/platform/odom", self._odom_callback, 10
+            Odometry, "/odometry/filtered/global", self._odom_callback, 10
         )
 
         # Track latest odometry data
@@ -87,13 +92,16 @@ class MissionInterface(Node):
 
         self.action_callback_map: dict = {
             "moveToRelativeLocation": self._send_nav2_relative_goal,
+            "moveToGPSLocation": self._send_nav2_gps_goal,
         }
 
         # Mission execution loop - restart TCP socket after each successful mission
         while True:
             self.nic.init_socket()
-            ret: bool = self.run()
+            bytes_received, temp_xml_path = self.nic.receive_file()
             self.nic.close_socket()
+
+            ret: bool = self.run(bytes_received, temp_xml_path)
 
             if ret is True:
                 self.get_logger().info(
@@ -106,8 +114,7 @@ class MissionInterface(Node):
 
         # raise SystemExit
 
-    def run(self) -> bool:
-        bytes_received, temp_xml_path = self.nic.receive_file()
+    def run(self, bytes_received: int, temp_xml_path: str) -> bool:
         if bytes_received == 0:
             self.get_logger().warn("No mission plan was received over TCP...")
             return False
@@ -258,7 +265,7 @@ class MissionInterface(Node):
         goal.pose.pose.orientation.z = qz
         goal.pose.pose.orientation.w = qw
 
-        self.nav2_navigate_client.wait_for_server()
+        self.nav2_relative_navigate_client.wait_for_server()
         self.get_logger().info(
             f"Nav2 NavigateToPose server available. Sending relative move task {task.name}..."
         )
@@ -273,7 +280,7 @@ class MissionInterface(Node):
         )
 
         # core logic for synchronous action call with feedback
-        future = self.nav2_navigate_client.send_goal_async(
+        future = self.nav2_relative_navigate_client.send_goal_async(
             goal, feedback_callback=self._nav2_feedback_callback
         )
         rclpy.spin_until_future_complete(self, future)
@@ -297,6 +304,49 @@ class MissionInterface(Node):
 
         # NavigateToPose doesn't have a 'success' field, so we check if we got a result
         return result is not None
+
+    def _send_nav2_gps_goal(self, task: MoveToGPSLocationLeaf) -> bool:
+        """
+        Send GPS location goal to nav2 FollowGPSWaypoints action server.
+        This converts GPS coordinates to PoseStamped message.
+        """
+        # Create FollowGPSWaypoints goal
+        goal = FollowGPSWaypoints.Goal()
+
+        # Create PoseStamped message for the GPS waypoint
+        waypoint = GeoPose()
+        waypoint.position.latitude = task.lat
+        waypoint.position.longitude = task.lon
+        waypoint.orientation.x = task.orientation.x
+        waypoint.orientation.y = task.orientation.y
+        waypoint.orientation.z = task.orientation.z
+        waypoint.orientation.w = task.orientation.w
+
+        self.nav2_gps_navigate_client.wait_for_server()
+        self.get_logger().info(
+            f"Nav2 FollowGPSWaypoints server available. Sending GPS move task {task.name}..."
+        )
+        self.get_logger().info(
+            f"Moving to GPS location: lat={task.lat}, lon={task.lon}, orientation={task.orientation}"
+        )
+        goal.gps_poses.append(waypoint)
+
+        # Send the goal to the nav2_gps_navigate_client
+        future = self.nav2_gps_navigate_client.send_goal_async(
+            goal, feedback_callback=self._nav2_feedback_callback
+        )
+
+        rclpy.spin_until_future_complete(self, future)
+        goal_handle = future.result()
+        if not goal_handle.accepted:
+            self.get_logger().error("Nav2 goal was rejected")
+            return False
+
+        self.get_logger().info("Nav2 goal accepted, waiting for result...")
+        result_future = goal_handle.get_result_async()
+        rclpy.spin_until_future_complete(self, result_future)
+        result = self._result_callback(result_future)
+        return result
 
     def _nav2_feedback_callback(self, feedback_msg):
         """Feedback callback for NavigateToPose action"""

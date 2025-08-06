@@ -10,19 +10,19 @@ ekf_node:
     odom_frame: odom
     base_link_frame: base_link
     world_frame: odom
-    
+
     # -- Wheel Odometry
     odom0: /a200_0000/platform/odom
     # -- [x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az]
-    odom0_config: [false,  false,  false,
-                   false, false, false,
+    odom0_config: [true,  true,  false,
+                   false, false, true,
                    true,  false, false,
                    false, false, false,
                    false, false, false]
     odom0_queue_size: 10
     odom0_differential: false
-    odom0_relative: true
-    
+    odom0_relative: false
+
     # -- Oak0 Imu
     imu0: /a200_0000/sensors/imu_0/data
     imu0_config: [false, false, false,
@@ -32,4 +32,10 @@ ekf_node:
                   false, false, false]
     imu0_queue_size: 10
     imu0_differential: false
-    imu0_relative: true
+    imu0_relative: false
+    imu0_nodelay: false
+
+    use_control: false
+    control_timeout: 0.2
+
+    dynamic_process_noise_covariance: true

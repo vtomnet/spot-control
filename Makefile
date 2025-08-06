@@ -23,7 +23,7 @@ GPU_AVAILABLE := $(shell command -v nvidia-docker >/dev/null 2>&1 && echo "true"
 ifeq ($(GPU_AVAILABLE),true)
     GPU_FLAGS := --gpus=all
 else
-    GPU_FLAGS := 
+    GPU_FLAGS :=
 endif
 
 repo-init:
@@ -81,4 +81,7 @@ rviz:
 foxglove:
 	ros2 launch foxglove_bridge foxglove_bridge_launch.xml
 
-.PHONY: repo-init shell build-image vnc bash clean mission-interface gazebo
+all:
+	ros2 launch husky_sim_nav full_launch.launch.py
+
+.PHONY: repo-init shell build-image vnc bash clean mission-interface gazebo nav2 localization rviz foxglove all

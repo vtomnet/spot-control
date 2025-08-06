@@ -1,12 +1,12 @@
 # -- Navsat Transform (GPS)
 navsat_transform_node:
     ros__parameters:
-        frequency: 5.0
         delay: 3.0
 
-        # TODO: Verify IMU data 
-        use_odometry_yaw: false
+        # TODO: Verify IMU data
+        use_odometry_yaw: true
 
         zero_altitude: true
         publish_filtered_gps: true
         broadcast_cartesian_transform: true
+        broadcast_cartesian_transform_as_parent_frame: true

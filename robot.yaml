@@ -46,6 +46,7 @@ sensors:
         ip_port: 10940
         angle_min: -1.07
         angle_max: 1.07
+
   gps:
     - model: swiftnav_duro
       urdf_enabled: true
