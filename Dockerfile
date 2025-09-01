@@ -2,7 +2,6 @@ ARG ROS_DISTRO=jazzy
 
 FROM ghcr.io/sloretz/ros:${ROS_DISTRO}-desktop-full AS base
 ARG CLEARPATH=/root/clearpath
-ARG CLEARPATH_WS=/root/clearpath_ws
 
 # any utilities you want
 RUN apt-get update && apt-get install -y git wget python3-full python3-pip vim net-tools netcat-traditional tmux software-properties-common \
@@ -27,15 +26,6 @@ COPY robot.yaml ${CLEARPATH}/robot.yaml
 RUN . /opt/ros/${ROS_DISTRO}/setup.sh && \
     ros2 run clearpath_generator_common generate_bash -s ${CLEARPATH}
 
-# Clearpath Husky simulation dependencies
-RUN mkdir ${CLEARPATH_WS}/src -p && \
-    . /opt/ros/${ROS_DISTRO}/setup.sh && \
-    cd ${CLEARPATH_WS} && \
-    wget https://raw.githubusercontent.com/clearpathrobotics/clearpath_simulator/${ROS_DISTRO}/dependencies.repos && \
-    vcs import src < dependencies.repos && \
-    rosdep install -r --from-paths src -i -y && \
-    colcon build --symlink-install
-
 # configure DISPLAY env variable for novnc connection
 ENV DISPLAY=:2 \
     NVIDIA_VISIBLE_DEVICES=all \
@@ -51,7 +41,6 @@ RUN mkdir -p /root/.config/tmux/ && \
 
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc
 RUN echo "source ${CLEARPATH}/setup.bash" >> /root/.bashrc
-RUN echo "source ${CLEARPATH_WS}/install/setup.bash" >> /root/.bashrc
 RUN echo "source install/setup.bash" >> /root/.bashrc
 RUN echo "source /.venv/bin/activate" >> /root/.bashrc
 RUN echo "export PYTHONPATH=/usr/lib/python3/dist-packages:\$PYTHONPATH" >> /root/.bashrc
