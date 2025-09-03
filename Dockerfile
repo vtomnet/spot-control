@@ -36,13 +36,19 @@ ENV DISPLAY=:2 \
 # set root directory
 WORKDIR /spot-control
 
-RUN mkdir -p /root/.config/tmux/ && \
-    echo "set -g mouse on" >> /root/.config/tmux/tmux.conf
+COPY . /spot-control
 
-RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc
-RUN echo "source ${CLEARPATH}/setup.bash" >> /root/.bashrc
-RUN echo "source install/setup.bash" >> /root/.bashrc
-RUN echo "source /.venv/bin/activate" >> /root/.bashrc
-RUN echo "export PYTHONPATH=/usr/lib/python3/dist-packages:\$PYTHONPATH" >> /root/.bashrc
+RUN . /opt/ros/${ROS_DISTRO}/setup.sh && \
+  colcon build --symlink-install
+
+ENV BASH_ENV=/bashenv
+
+RUN tee /bashenv >>/root/.bashrc <<EOF
+source /opt/ros/${ROS_DISTRO}/setup.bash
+source ${CLEARPATH}/setup.bash
+source install/setup.bash
+source /.venv/bin/activate
+export PYTHONPATH=/.venv/lib/python3.12/site-packages:/usr/lib/python3/dist-packages:\$PYTHONPATH
+EOF
 
 CMD ["/bin/bash"]
