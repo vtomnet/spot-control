@@ -64,7 +64,7 @@ stop:
 
 sim: build-image stop run vnc
 	tmux new-session -d -s ros
-	tmux set-option -t ros remain-on-exit failed
+	tmux setw -t ros: remain-on-exit on
 
 	tmux new-window -d -t ros:1 -n mission-interface 'docker exec -it $(NAME) bash -c "make mission-interface"'
 	tmux new-window -d -t ros:2 -n gazebo 'docker exec -it $(NAME) bash -c "make gazebo"'
